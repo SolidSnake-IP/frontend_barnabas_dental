@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up — Barnabas Dental Clinic</title>
+  <link rel="stylesheet" href="../css/styles.css">
+  
+</head>
+<body class="theme-client">
+<div class="auth-page">
+  <div class="auth-brand client-brand">
+    <div class="auth-logo-wrap">
+      <img src="../assets/logo.png" alt="Barnabas Dental" class="auth-logo-img">
+    </div>
+    <h1>Create Account</h1>
+    <p>Register to book appointments and manage your dental care.</p>
+  </div>
+  <div class="auth-form-panel">
+    <div class="auth-box">
+      <h2>Sign Up</h2>
+      <p class="auth-sub">All fields marked * are required. Client accounts only.</p>
+      <div id="signupAlert" class="alert error"></div>
+      <div class="section-divider">Personal Information</div>
+      <div class="three-col">
+        <div class="form-group"><label>First Name *</label><input id="firstName" type="text" placeholder="First name"></div>
+        <div class="form-group"><label>Middle Name</label><input id="middleName" type="text" placeholder="Middle name"></div>
+        <div class="form-group"><label>Last Name *</label><input id="lastName" type="text" placeholder="Last name"></div>
+      </div>
+      <div class="two-col">
+        <div class="form-group"><label>Suffix</label><input id="suffix" type="text" placeholder="Jr., Sr., III…"></div>
+        <div class="form-group"><label>Age *</label><input id="age" type="number" min="1" max="120" placeholder="Age"></div>
+      </div>
+      <div class="form-group"><label>Contact Number * (09XX-XXX-XXXX)</label><input id="contact" type="tel" placeholder="09XX-XXX-XXXX"></div>
+      <div class="form-group"><label>Email Address *</label><input id="email" type="email" placeholder="you@email.com"></div>
+      <div class="section-divider">Account Credentials</div>
+      <div class="form-group"><label>Username *</label><input id="username" type="text" placeholder="Choose a username" autocomplete="username"></div>
+      <div class="form-group">
+        <label>Password * (min 8 chars, 1 number, 1 special)</label>
+        <input id="password" type="password" placeholder="Min 8 chars, 1 number, 1 special"
+          autocomplete="new-password"
+          onfocus="document.getElementById('pwRules').style.display='block'"
+          oninput="renderPasswordRules(this.value,'pwRules')">
+        <div class="pw-rules" id="pwRules" style="display:none">
+          <div class="pw-rule fail" id="pr1">At least 8 characters</div>
+          <div class="pw-rule fail" id="pr2">At least 1 number</div>
+          <div class="pw-rule fail" id="pr3">At least 1 special character (!@#$%…)</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Confirm Password *</label>
+        <input id="confirmPassword" type="password" placeholder="Repeat your password" autocomplete="new-password"
+          oninput="var m=document.getElementById('pwMatchMsg');var match=this.value===document.getElementById('password').value;m.textContent=this.value?(match?'✓ Passwords match':'✗ Passwords do not match'):'';m.style.color=match?'var(--success)':'var(--danger)'">
+        <div id="pwMatchMsg" style="font-size:.75rem;margin-top:5px;font-weight:700"></div>
+      </div>
+      <button class="btn-primary" onclick="signup()">Create Account</button>
+      <div class="auth-link">Already have an account? <a href="login-client.html">Sign In</a></div>
+    </div>
+  </div>
+</div>
+<script src="../js/auth.js"></script>
+</body>
+</html>

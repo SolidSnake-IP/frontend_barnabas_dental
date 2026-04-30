@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Login — Barnabas Dental Clinic</title>
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body class="theme-client">
+<div class="auth-page">
+  <div class="auth-brand client-brand">
+    <div class="auth-logo-wrap">
+      <img src="../assets/logo.png" alt="Barnabas Dental" class="auth-logo-img">
+    </div>
+    <h1>Patient Portal</h1>
+    <p>Book appointments and track your dental care schedule.</p>
+  </div>
+  <div class="auth-form-panel">
+    <div class="auth-box">
+      <h2>Sign In</h2>
+      <p class="auth-sub">Enter your credentials to continue.</p>
+      <div id="loginAlert" class="alert error"></div>
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input id="username" type="text" placeholder="Your username" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" type="password" placeholder="Your password" autocomplete="current-password">
+      </div>
+      <button class="btn-primary" onclick="doLogin()">Sign In</button>
+      <div style="text-align:center;margin-top:13px">
+        <a href="#" onclick="showForgotPassword();return false;" style="font-size:.81rem;color:var(--slate)">Forgot password?</a>
+      </div>
+      <div id="forgotPanel" class="forgot-panel hidden">
+        <div class="forgot-title">Reset Password</div>
+        <div id="resetAlert" class="alert error"></div>
+        <div id="resetStep1">
+          <div class="form-group">
+            <label for="resetEmail">Registered Email Address</label>
+            <input id="resetEmail" type="email" placeholder="you@email.com">
+          </div>
+          <button class="btn-primary" onclick="submitEmailLookup()">Send Reset Link</button>
+        </div>
+        <div id="resetStep2" class="hidden">
+          <p style="font-size:.8rem;color:var(--slate);margin-bottom:12px">Enter your new password below.</p>
+          <div class="form-group">
+            <label for="resetPassword">New Password</label>
+            <input id="resetPassword" type="password" placeholder="At least 8 characters">
+          </div>
+          <div class="form-group">
+            <label for="resetPasswordConfirm">Confirm New Password</label>
+            <input id="resetPasswordConfirm" type="password" placeholder="Repeat new password">
+          </div>
+          <button class="btn-primary" onclick="submitPasswordReset()">Update Password</button>
+        </div>
+        <div style="text-align:center;margin-top:9px">
+          <a href="#" onclick="hideForgotPassword();return false;" style="font-size:.79rem;color:var(--slate)">← Cancel</a>
+        </div>
+      </div>
+      <div class="auth-link">No account yet? <a href="signup.html">Sign Up</a></div>
+      <div class="demo-box" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af">
+        <strong>Demo:</strong> client / Client@123
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../js/auth.js"></script>
+<script>
+  // Redirect immediately if already logged in as client
+  (function() {
+    var s = getSession();
+    if (s && s.role === 'client') redirectByRole(s.role);
+  })();
+
+  // doLogin() passes 'client' directly into login() — no global variable needed
+  function doLogin() {
+    login('client');
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') doLogin();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — Barnabas Dental Clinic</title>
+  <link rel="stylesheet" href="../css/styles.css">
+  
+</head>
+<body class="theme-admin">
+<nav class="topnav">
+  <a class="topnav-brand" href="#">
+    <div class="topnav-logo">
+      <img src="../assets/logo.png" alt="Barnabas Dental" class="topnav-logo-img">
+    </div>
+    <div>
+      <div class="topnav-clinic-name">Barnabas Dental</div>
+      <div class="topnav-clinic-sub">Admin Portal</div>
+    </div>
+  </a>
+  <div class="topnav-links">
+    <button id="navCalendar"    class="nav-link active" onclick="showCalendar()"><span class="nav-icon">📅</span> Calendar</button>
+    <button id="navPatients"    class="nav-link"        onclick="showPatients()"><span class="nav-icon">👥</span> Patients</button>
+    <button id="navWaitlist"    class="nav-link"        onclick="showWaitlist()"><span class="nav-icon">⏳</span> Waiting List</button>
+    <button id="navReports"     class="nav-link"        onclick="showReports()"><span class="nav-icon">📊</span> Reports</button>
+    <button id="navActivityLog" class="nav-link"        onclick="showActivityLog()"><span class="nav-icon">📋</span> Activity Log</button>
+  </div>
+  <div class="topnav-right">
+    <span class="topnav-date" id="navDate"></span>
+    <button class="notif-btn" id="notifBtn" onclick="toggleNotifDropdown()" title="Notifications">
+      🔔<span class="notif-badge" id="notifBadge"></span>
+    </button>
+    <div class="notif-dropdown" id="notifDropdown">
+      <div class="notif-header">
+        <h4>Notifications</h4>
+        <button class="notif-clear-btn" onclick="clearNotifications(getUsername());renderNotifList();refreshNotifUI()">Clear all</button>
+      </div>
+      <div class="notif-list" id="notifList"></div>
+    </div>
+    <button class="profile-btn" id="profileBtn" onclick="toggleProfileDropdown()">
+      <div class="profile-avatar" id="navAvatarTop">U</div>
+      <div>
+        <div class="profile-name" id="navDisplayName">User</div>
+        <div class="profile-role" id="navRoleLabel">Admin Portal</div>
+      </div>
+      <span class="profile-chevron">▾</span>
+    </button>
+    <div class="profile-dropdown" id="profileDropdown">
+      <div class="profile-dropdown-header">
+        <div class="profile-dropdown-name" id="navUsername"></div>
+        <div class="profile-dropdown-role">Admin Portal</div>
+        <div class="profile-dropdown-email" id="navEmailLabel"></div>
+      </div>
+      <button class="profile-menu-item" onclick="openProfileModal()">👤 My Profile</button>
+      <button class="profile-menu-item logout" onclick="logout()">⎋ Log Out</button>
+    </div>
+  </div>
+</nav>
+<div class="page-wrap">
+  <div class="content-area">
+    
+    <!-- CALENDAR -->
+    <div id="calendarSection">
+      <div id="pendingBanner" class="info-banner yellow hidden"></div>
+      <div class="calendar-header">
+        <div class="calendar-nav">
+          <button class="cal-nav-btn" onclick="prevMonth()">←</button>
+          <h2 class="cal-month-title" id="calendarTitle"></h2>
+          <button class="cal-nav-btn" onclick="nextMonth()">→</button>
+        </div>
+        <button class="btn-today" onclick="goToday()">Today</button>
+      </div>
+      <div class="cal-weekdays">
+        <div class="cal-weekday">Sun</div><div class="cal-weekday">Mon</div>
+        <div class="cal-weekday">Tue</div><div class="cal-weekday">Wed</div>
+        <div class="cal-weekday">Thu</div><div class="cal-weekday">Fri</div>
+        <div class="cal-weekday">Sat</div>
+      </div>
+      <div id="calendarGrid" class="calendar-grid"></div>
+    </div>
+    
+    <!-- SCHEDULE VIEW -->
+    <div id="scheduleView" class="hidden">
+      <div class="schedule-header">
+        <button class="btn-back" onclick="backToCalendar()">← Back</button>
+        <h3 class="schedule-day-title" id="selectedDayTitle"></h3>
+        <span class="day-capacity" id="dayCapacity"></span>
+        <button class="btn-add" style="margin-left:auto" onclick="openWalkinModal()">+ Walk-in</button>
+      </div>
+      <p class="info-banner blue">Click a slot to add. Pending blocks show Confirm/Deny. Click confirmed blocks to edit or reschedule.</p>
+      <div class="schedule-wrap"><div class="schedule-inner">
+        <div id="timeColumn" class="time-column"></div>
+        <div id="eventColumn" class="event-column"></div>
+      </div></div>
+    </div>
+    
+    <!-- PATIENTS -->
+    <div id="patientsSection" class="hidden">
+      <div class="section-header">
+        <h2 class="section-title">Patients</h2>
+        <button class="btn-add" onclick="openNewPatientModal()">+ New Patient</button>
+      </div>
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input id="patientSearch" type="text" placeholder="Search by name or contact…" oninput="searchPatients()">
+      </div>
+      <div class="report-table-wrap">
+        <table>
+          <thead><tr><th>Patient</th><th>Contact</th><th>Visits</th><th>Last Visit</th><th>Action</th></tr></thead>
+          <tbody id="patientsTbody"><tr><td colspan="5" style="text-align:center;padding:30px;color:var(--slate)">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    
+    <!-- WAITING LIST -->
+    <div id="waitlistSection" class="hidden">
+      <div class="section-header"><h2 class="section-title">Waiting List</h2></div>
+      <p class="info-banner blue">Patients below requested slots on fully-booked days. Assign them when a slot opens.</p>
+      <div id="waitlistWrap"></div>
+    </div>
+    
+    <!-- REPORTS -->
+    <div id="reportSection" class="hidden">
+      <div class="report-tabs">
+        <button id="tab_daily"   class="report-tab" onclick="setPeriod('daily')">Daily</button>
+        <button id="tab_weekly"  class="report-tab" onclick="setPeriod('weekly')">Weekly</button>
+        <button id="tab_monthly" class="report-tab active" onclick="setPeriod('monthly')">Monthly</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card stat-paid">
+          <div class="stat-label" id="statRevenueLabel">This Month's Revenue</div>
+          <div class="stat-value" id="statRevenue">—</div>
+          <div class="stat-sub">💰 <span id="statPaid">—</span> paid appointments</div>
+        </div>
+        <div class="stat-card"><div class="stat-label">Outstanding Balances</div><div class="stat-value" id="statBalance">—</div></div>
+        <div class="stat-card"><div class="stat-label">✅ Confirmed</div><div class="stat-value" id="statConfirmed">—</div></div>
+        <div class="stat-card"><div class="stat-label">⏳ Pending</div><div class="stat-value" id="statPending">—</div></div>
+        <div class="stat-card"><div class="stat-label">✗ Denied / Cancelled</div><div class="stat-value" id="statDenied">—</div></div>
+        <div class="stat-card"><div class="stat-label">📋 Total</div><div class="stat-value" id="statTotal">—</div></div>
+      </div>
+      <div class="report-table-wrap" style="margin-bottom:22px">
+        <h3>Appointments</h3>
+        <table>
+          <thead><tr><th>Patient</th><th>Service</th><th>Date</th><th>Time</th><th>Status</th><th>Payment</th><th>Action</th></tr></thead>
+          <tbody id="reportTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ACTIVITY LOG -->
+    <div id="activityLogSection" class="hidden">
+      <div class="section-header">
+        <h2 class="section-title">Staff Activity Log</h2>
+        <div style="display:flex;gap:3px;background:var(--white);border:1.5px solid var(--border);border-radius:8px;padding:3px">
+          <button id="logTab_all"        class="report-tab active" style="padding:5px 13px;font-size:.76rem" onclick="setLogFilter('all')">All</button>
+          <button id="logTab_scheduling" class="report-tab"        style="padding:5px 13px;font-size:.76rem" onclick="setLogFilter('scheduling')">Scheduling</button>
+          <button id="logTab_payment"    class="report-tab"        style="padding:5px 13px;font-size:.76rem" onclick="setLogFilter('payment')">Payments</button>
+          <button id="logTab_login"      class="report-tab"        style="padding:5px 13px;font-size:.76rem" onclick="setLogFilter('login')">Login</button>
+        </div>
+      </div>
+      <div class="report-table-wrap">
+        <div id="activityLogWrap" style="max-height:calc(100vh - 200px);overflow-y:auto;padding:8px 0"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STAFF APPOINTMENT MODAL -->
+<div id="staffApptModal" class="modal-overlay" onclick="handleOverlayClick(event,'staffApptModal')">
+  <div class="modal-box">
+    <h3 class="modal-title" id="modalTitle">New Appointment</h3>
+    <p class="modal-sub" id="modalSub"></p>
+    <input type="hidden" id="staffHour"><input type="hidden" id="editApptId">
+    <div class="two-col">
+      <div class="form-group"><label>Patient Name</label><input id="staffPatientName" type="text" placeholder="Full name"></div>
+      <div class="form-group"><label>Booking Type</label>
+        <select id="staffBookingType">
+          <option value="confirmed">Confirmed</option>
+          <option value="pencil">Pencil (8hr expiry)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Service</label><select id="staffService"></select></div>
+    <div class="form-group"><label>Notes / Clinical Remarks</label><input id="staffNotes" type="text" placeholder="e.g. Allergic to amoxicillin…"></div>
+    <div id="pencilSection" class="info-banner blue hidden">✏️ Pencil booking — <span id="pencilExpiryLabel"></span></div>
+    <div id="rescheduleSection" class="hidden" style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px">
+      <p style="font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--slate);margin-bottom:10px">Reschedule</p>
+      <div class="two-col">
+        <div class="form-group"><label>New Date</label><input id="rescheduleDate" type="date"></div>
+        <div class="form-group"><label>New Time</label>
+          <select id="rescheduleHour">
+            <option value="9">9:00 AM</option><option value="10">10:00 AM</option><option value="11">11:00 AM</option>
+            <option value="13">1:00 PM</option><option value="14">2:00 PM</option><option value="15">3:00 PM</option>
+            <option value="16">4:00 PM</option><option value="17">5:00 PM</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-success" onclick="rescheduleAppointment()" style="width:100%;margin-bottom:10px">Reschedule Appointment</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('staffApptModal')">Cancel</button>
+      <div id="deleteApptWrap" class="hidden"><button class="btn-danger" onclick="confirmDeleteAppointment()">Cancel Appt</button></div>
+      <button class="btn-confirm" onclick="confirmStaffAppointment()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- WALK-IN MODAL -->
+<div id="walkinModal" class="modal-overlay" onclick="handleOverlayClick(event,'walkinModal')">
+  <div class="modal-box">
+    <h3 class="modal-title">Walk-in Appointment</h3>
+    <p class="modal-sub">Slot reserved for <strong>30 minutes</strong>. Auto-cancels if not confirmed.</p>
+    <div class="form-group"><label>Patient Name</label><input id="walkinPatientName" type="text" placeholder="Full name"></div>
+    <div class="two-col">
+      <div class="form-group"><label>Service</label><select id="walkinService"></select></div>
+      <div class="form-group"><label>Time Slot</label><select id="walkinHour"></select></div>
+    </div>
+    <div class="form-group"><label>Notes</label><input id="walkinNotes" type="text" placeholder="Reason for visit…"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('walkinModal')">Cancel</button>
+      <button class="btn-confirm" onclick="submitWalkin()">Book Walk-in</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div id="paymentModal" class="modal-overlay" onclick="handleOverlayClick(event,'paymentModal')">
+  <div class="modal-box">
+    <h3 class="modal-title">Record Payment</h3>
+    <input type="hidden" id="payApptId">
+    <div style="background:var(--off-white);border-radius:10px;padding:14px;margin-bottom:16px;font-size:.86rem">
+      <div style="font-weight:700;color:var(--dark)" id="payPatientLabel"></div>
+      <div style="color:var(--slate);margin-top:2px" id="payServiceLabel"></div>
+      <div style="font-size:1.05rem;font-weight:700;color:var(--dark);margin-top:7px">Total: <span id="payTotalLabel"></span></div>
+    </div>
+    <div id="bracesNote" class="info-banner yellow hidden">⚠️ Braces — admin approval required before processing down payment.</div>
+    <div class="form-group">
+      <label>Payment Type</label>
+      <div class="inline-radio">
+        <label><input type="radio" name="payType" id="payFullAmount" value="full" checked onchange="togglePaymentType()"><span>Full Payment</span></label>
+        <label><input type="radio" name="payType" value="down" onchange="togglePaymentType()"><span>Down Payment</span></label>
+      </div>
+    </div>
+    <div id="downPaymentRow" class="form-group hidden">
+      <label>Down Payment Amount (₱)</label>
+      <input id="payDownPayment" type="number" min="1" placeholder="e.g. 3000">
+    </div>
+    <div class="form-group">
+      <label>Payment Method</label>
+      <select id="payMethod"><option value="cash">💵 Cash</option><option value="gcash">📱 GCash</option></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('paymentModal')">Cancel</button>
+      <button class="btn-confirm" onclick="confirmPayment()">Confirm Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- PATIENT MODAL -->
+<div id="patientModal" class="modal-overlay" onclick="handleOverlayClick(event,'patientModal')">
+  <div class="modal-box">
+    <h3 class="modal-title" id="patModalTitle">Patient Record</h3>
+    <input type="hidden" id="patId">
+    <div class="two-col">
+      <div class="form-group"><label>Full Name</label><input id="patName" type="text" placeholder="Patient full name"></div>
+      <div class="form-group"><label>Age</label><input id="patAge" type="number" min="0" max="120" placeholder="Age"></div>
+    </div>
+    <div class="form-group"><label>Contact Number</label><input id="patContact" type="text" placeholder="09XX-XXX-XXXX"></div>
+    <div class="form-group"><label>Medical History / Allergies</label><textarea id="patMedHistory" placeholder="e.g. Hypertensive, allergic to amoxicillin…"></textarea></div>
+    <div style="margin-bottom:14px">
+      <p style="font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--slate);margin-bottom:9px">Treatment History</p>
+      <div id="treatmentLogWrap" style="max-height:210px;overflow-y:auto"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('patientModal')">Cancel</button>
+      <button class="btn-confirm" onclick="savePatientRecord()">Save Record</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLIENT BOOKING MODAL -->
+<div id="clientBookingModal" class="modal-overlay" onclick="handleOverlayClick(event,'clientBookingModal')">
+  <div class="modal-box">
+    <h3 class="modal-title">Request Appointment</h3>
+    <p class="modal-sub" id="bookingTimeLabel"></p>
+    <input type="hidden" id="bookingHour">
+    <div id="bookingWarningWrap"></div>
+    <p style="font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--slate);margin-bottom:10px">Choose a Service</p>
+    <div id="serviceGrid" class="service-grid"></div>
+    <div class="form-group" style="margin-top:14px">
+      <label>Notes (optional)</label>
+      <input id="bookingNotes" type="text" placeholder="Describe your concern…">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('clientBookingModal')">Cancel</button>
+      <button class="btn-confirm" onclick="submitBookingRequest()">Send Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- WAITING LIST MODAL -->
+<div id="waitlistModal" class="modal-overlay" onclick="handleOverlayClick(event,'waitlistModal')">
+  <div class="modal-box">
+    <h3 class="modal-title">Join Waiting List</h3>
+    <p class="modal-sub">This day is fully booked. We'll notify you when a slot opens.</p>
+    <p class="info-banner yellow">📅 <span id="waitlistTimeLabel"></span></p>
+    <input type="hidden" id="waitlistHour">
+    <div id="waitlistServiceGrid" class="service-grid"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('waitlistModal')">Cancel</button>
+      <button class="btn-confirm" onclick="submitWaitlistRequest()">Join Waiting List</button>
+    </div>
+  </div>
+</div>
+<script src="../js/auth.js"></script>
+<script src="../js/calendar.js"></script>
+<script src="../js/navigation.js"></script>
+<script src="../js/reports.js"></script>
+<script src="../js/patients.js"></script>
+<script>
+  requireAuth('admin');
+  initTopNav();
+  _injectGlobalModals();
+  generateCalendar();
+</script>
+</body>
+</html>

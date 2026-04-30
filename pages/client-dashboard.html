@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Appointments — Barnabas Dental Clinic</title>
+  <link rel="stylesheet" href="../css/styles.css">
+  <style>
+.appt-card{background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:16px 18px;display:flex;align-items:center;gap:16px;box-shadow:0 2px 8px rgba(0,0,0,.04);transition:box-shadow .18s;margin-bottom:10px;}
+.appt-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.08);}
+.appt-status-icon{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;}
+.appt-status-icon.pending{background:#fff8e1;}.appt-status-icon.confirmed{background:#e8f5e9;}
+.appt-status-icon.paid{background:#e3f2fd;}.appt-status-icon.denied{background:#fce4ec;}.appt-status-icon.cancelled{background:#f5f5f5;}
+.appt-body{flex:1;min-width:0;}
+.appt-service{font-size:.97rem;font-weight:800;color:var(--dark);margin-bottom:3px;}
+.appt-date{font-size:.82rem;color:var(--slate);margin-bottom:4px;}
+.appt-filter-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px;}
+.appt-tab{background:var(--off-white);border:1.5px solid var(--border);color:var(--slate);font-size:.8rem;font-weight:700;border-radius:100px;padding:5px 15px;cursor:pointer;transition:all .15s;}
+.appt-tab.active,.appt-tab:hover{background:var(--theme-primary);border-color:var(--theme-primary);color:#fff;}
+.appt-empty{text-align:center;padding:56px 20px;color:var(--slate);}
+.appt-empty-icon{font-size:2.8rem;margin-bottom:10px;}
+.appt-empty-title{font-size:1.05rem;font-weight:800;color:var(--dark);margin-bottom:6px;}
+.btn-cancel-appt{background:none;border:1.5px solid var(--danger);color:var(--danger);font-size:.78rem;font-weight:700;border-radius:8px;padding:5px 12px;cursor:pointer;white-space:nowrap;transition:all .15s;}
+.btn-cancel-appt:hover{background:var(--danger);color:#fff;}
+</style>
+</head>
+<body class="theme-client">
+<nav class="topnav">
+  <a class="topnav-brand" href="#">
+    <div class="topnav-logo">
+      <img src="../assets/logo.png" alt="Barnabas Dental" class="topnav-logo-img">
+    </div>
+    <div>
+      <div class="topnav-clinic-name">Barnabas Dental</div>
+      <div class="topnav-clinic-sub">Patient Portal</div>
+    </div>
+  </a>
+  <div class="topnav-links">
+    <button id="navCalendar"   class="nav-link active" onclick="showCalendar()"><span class="nav-icon">📅</span> Book Appointment</button>
+    <button id="navMyAppts"    class="nav-link"        onclick="showMyAppts()"><span class="nav-icon">🗒️</span> My Appointments</button>
+    <button id="navClinicInfo" class="nav-link"        onclick="showClinicInfo()"><span class="nav-icon">🏥</span> Clinic Info</button>
+  </div>
+  <div class="topnav-right">
+    <span class="topnav-date" id="navDate"></span>
+    <button class="notif-btn" id="notifBtn" onclick="toggleNotifDropdown()" title="Notifications">
+      🔔<span class="notif-badge" id="notifBadge"></span>
+    </button>
+    <div class="notif-dropdown" id="notifDropdown">
+      <div class="notif-header">
+        <h4>Notifications</h4>
+        <button class="notif-clear-btn" onclick="clearNotifications(getUsername());renderNotifList();refreshNotifUI()">Clear all</button>
+      </div>
+      <div class="notif-list" id="notifList"></div>
+    </div>
+    <button class="profile-btn" id="profileBtn" onclick="toggleProfileDropdown()">
+      <div class="profile-avatar" id="navAvatarTop">U</div>
+      <div>
+        <div class="profile-name" id="navDisplayName">User</div>
+        <div class="profile-role" id="navRoleLabel">Patient Portal</div>
+      </div>
+      <span class="profile-chevron">▾</span>
+    </button>
+    <div class="profile-dropdown" id="profileDropdown">
+      <div class="profile-dropdown-header">
+        <div class="profile-dropdown-name" id="navUsername"></div>
+        <div class="profile-dropdown-role">Patient Portal</div>
+        <div class="profile-dropdown-email" id="navEmailLabel"></div>
+      </div>
+      <button class="profile-menu-item" onclick="openProfileModal()">👤 My Profile</button>
+      <button class="profile-menu-item logout" onclick="logout()">⎋ Log Out</button>
+    </div>
+  </div>
+</nav>
+<div class="page-wrap">
+  <div class="content-area">
+
+    <!-- BOOK APPOINTMENT (Calendar) -->
+    <div id="calendarSection">
+      <p class="info-banner blue">Click any available day to see open slots and book an appointment. Days marked <strong>FULL</strong> add you to the waiting list.</p>
+      <div class="calendar-header">
+        <div class="calendar-nav">
+          <button class="cal-nav-btn" onclick="prevMonth()">←</button>
+          <h2 class="cal-month-title" id="calendarTitle"></h2>
+          <button class="cal-nav-btn" onclick="nextMonth()">→</button>
+        </div>
+        <button class="btn-today" onclick="goToday()">Today</button>
+      </div>
+      <div class="cal-weekdays">
+        <div class="cal-weekday">Sun</div><div class="cal-weekday">Mon</div>
+        <div class="cal-weekday">Tue</div><div class="cal-weekday">Wed</div>
+        <div class="cal-weekday">Thu</div><div class="cal-weekday">Fri</div>
+        <div class="cal-weekday">Sat</div>
+      </div>
+      <div id="calendarGrid" class="calendar-grid"></div>
+    </div>
+
+    <!-- SCHEDULE DAY VIEW -->
+    <div id="scheduleView" class="hidden">
+      <div class="schedule-header">
+        <button class="btn-back" onclick="backToCalendar()">← Back</button>
+        <h3 class="schedule-day-title" id="selectedDayTitle"></h3>
+        <span class="day-capacity" id="dayCapacity"></span>
+      </div>
+      <p class="info-banner blue">Tap an empty slot to request an appointment. Gray slots are taken or the lunch break.</p>
+      <div class="schedule-wrap"><div class="schedule-inner">
+        <div id="timeColumn" class="time-column"></div>
+        <div id="eventColumn" class="event-column"></div>
+      </div></div>
+    </div>
+
+    <!-- MY APPOINTMENTS -->
+    <div id="myApptsSection" class="hidden">
+      <div class="section-header">
+        <h2 class="section-title">My Appointments</h2>
+        <button class="btn-add" onclick="showCalendar()">+ Book New</button>
+      </div>
+      <div class="appt-filter-tabs">
+        <button class="appt-tab active" onclick="filterMyAppts('all',this)">All</button>
+        <button class="appt-tab" onclick="filterMyAppts('pending',this)">Pending</button>
+        <button class="appt-tab" onclick="filterMyAppts('confirmed',this)">Confirmed</button>
+        <button class="appt-tab" onclick="filterMyAppts('paid',this)">Paid</button>
+        <button class="appt-tab" onclick="filterMyAppts('previous',this)">Previous</button>
+        <button class="appt-tab" onclick="filterMyAppts('cancelled',this)">Cancelled</button>
+      </div>
+      <div id="myApptsWrap"></div>
+    </div>
+
+    <!-- CLINIC INFO -->
+    <div id="clinicInfoSection" class="hidden">
+      <div class="clinic-info-grid">
+        <div class="info-card">
+          <h3>Clinic Details</h3>
+          <div class="info-row"><span class="info-icon">🏥</span><div><span class="info-label">Name</span><span class="info-val">Barnabas Dental Clinic</span></div></div>
+          <div class="info-row"><span class="info-icon">📍</span><div><span class="info-label">Address</span><span class="info-val">Blk1 Lot 15a Birmingham Springfield Sub, Gen. Ricarte, San Juan, Cainta, Rizal</span></div></div>
+          <div class="info-row"><span class="info-icon">📞</span><div><span class="info-label">Phone</span><span class="info-val">(02) 8123-4567 · 0917-000-0000</span></div></div>
+          <div class="info-row"><span class="info-icon">✉️</span><div><span class="info-label">Email</span><span class="info-val">hello@barnabasdentalclinic.ph</span></div></div>
+          <div class="info-row"><span class="info-icon">🕐</span><div><span class="info-label">Hours</span><span class="info-val">9:00 AM – 6:00 PM (Mon–Sat)</span></div></div>
+          <div class="info-row"><span class="info-icon">🍽</span><div><span class="info-label">Lunch Break</span><span class="info-val">12:00 PM – 1:00 PM</span></div></div>
+          <div class="info-row"><span class="info-icon">👥</span><div><span class="info-label">Daily Limit</span><span class="info-val">10 patients per day</span></div></div>
+        </div>
+        <div class="info-card">
+          <h3>Our Dentists</h3>
+          <div class="doctor-card" style="margin-top:12px">
+            <div class="doctor-avatar">👩‍⚕️</div>
+            <div><div class="doctor-name">Dr. Ophelia B. Bendijo-Palijado</div><div class="doctor-title">DMD</div><div class="doctor-spec">General Dentistry</div></div>
+          </div>
+          <div class="doctor-card">
+            <div class="doctor-avatar">👩‍⚕️</div>
+            <div><div class="doctor-name">Dr. Maria Santos</div><div class="doctor-title">DMD, Sp.Ortho</div><div class="doctor-spec">Orthodontics &amp; Cosmetic Dentistry</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="info-card">
+        <h3>Services &amp; Pricing</h3>
+        <div class="two-col" style="margin-top:12px">
+          <div class="info-row"><span class="info-icon">🪥</span><div><span class="info-label">Teeth Cleaning (Minor · 1hr)</span><span class="info-val">₱500</span></div></div>
+          <div class="info-row"><span class="info-icon">🔍</span><div><span class="info-label">General Check-up (Minor · 1hr)</span><span class="info-val">₱300</span></div></div>
+          <div class="info-row"><span class="info-icon">🦷</span><div><span class="info-label">Tooth Extraction (Major · 2hr)</span><span class="info-val">₱1,200</span></div></div>
+          <div class="info-row"><span class="info-icon">✨</span><div><span class="info-label">Teeth Whitening (Major · 2hr)</span><span class="info-val">₱2,500</span></div></div>
+          <div class="info-row"><span class="info-icon">📐</span><div><span class="info-label">Orthodontic Check (Ortho · 1hr)</span><span class="info-val">₱800</span></div></div>
+          <div class="info-row"><span class="info-icon">⚙️</span><div><span class="info-label">Braces Installation (Major · 3hr)</span><span class="info-val">₱15,000</span></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- CLIENT BOOKING MODAL -->
+<div id="clientBookingModal" class="modal-overlay" onclick="handleOverlayClick(event,'clientBookingModal')">
+  <div class="modal-box">
+    <h3 class="modal-title">Request Appointment</h3>
+    <p class="modal-sub" id="bookingTimeLabel"></p>
+    <input type="hidden" id="bookingHour">
+    <div id="bookingWarningWrap"></div>
+    <p style="font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--slate);margin-bottom:10px">Choose a Service</p>
+    <div id="serviceGrid" class="service-grid"></div>
+    <div class="form-group" style="margin-top:14px">
+      <label>Notes for the Dentist (optional)</label>
+      <input id="bookingNotes" type="text" placeholder="Describe your concern…">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('clientBookingModal')">Cancel</button>
+      <button class="btn-confirm" onclick="submitBookingRequest()">Send Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- WAITING LIST MODAL -->
+<div id="waitlistModal" class="modal-overlay" onclick="handleOverlayClick(event,'waitlistModal')">
+  <div class="modal-box">
+    <h3 class="modal-title">Join Waiting List</h3>
+    <p class="modal-sub">This day is fully booked. We'll notify you when a slot opens.</p>
+    <p class="info-banner yellow">📅 <span id="waitlistTimeLabel"></span></p>
+    <input type="hidden" id="waitlistHour">
+    <div id="waitlistServiceGrid" class="service-grid"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('waitlistModal')">Cancel</button>
+      <button class="btn-confirm" onclick="submitWaitlistRequest()">Join Waiting List</button>
+    </div>
+  </div>
+</div>
+
+<!-- CANCEL CONFIRM MODAL -->
+<div id="cancelApptModal" class="modal-overlay" onclick="handleOverlayClick(event,'cancelApptModal')">
+  <div class="modal-box" style="max-width:400px;text-align:center">
+    <div style="font-size:2.5rem;margin-bottom:10px">❌</div>
+    <h3 class="modal-title">Cancel Appointment?</h3>
+    <p class="modal-sub">Cancel your <strong id="cancelApptName"></strong> appointment? This cannot be undone.</p>
+    <input type="hidden" id="cancelApptId">
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('cancelApptModal')">Keep It</button>
+      <button class="btn-danger" onclick="confirmCancelMyAppt()">Yes, Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/auth.js"></script>
+<script src="../js/calendar.js"></script>
+<script src="../js/navigation.js"></script>
+<script>
+  requireAuth('client');
+  initTopNav();
+  _injectGlobalModals();
+  generateCalendar();
+
+  var SVC_LABELS = {
+    cleaning:'Teeth Cleaning', checkup:'General Check-up', extraction:'Tooth Extraction',
+    whitening:'Teeth Whitening', ortho:'Orthodontic Check', braces:'Braces Installation'
+  };
+  var STATUS_ICONS = { pending:'⏳', confirmed:'✅', paid:'💳', denied:'❌', cancelled:'🚫' };
+
+  // ── Section switching ─────────────────────────────────────
+  var _CLIENT_SECS = ['calendarSection','scheduleView','myApptsSection','clinicInfoSection'];
+  function _hideClient() { _CLIENT_SECS.forEach(function(id){ var e=document.getElementById(id); if(e) e.classList.add('hidden'); }); }
+  function _setClientNav(id) { document.querySelectorAll('.nav-link').forEach(function(e){ e.classList.remove('active'); }); var el=document.getElementById(id); if(el) el.classList.add('active'); }
+
+  function showCalendar()   { _hideClient(); document.getElementById('calendarSection').classList.remove('hidden');  _setClientNav('navCalendar');   generateCalendar(); }
+  function showMyAppts()    { _hideClient(); document.getElementById('myApptsSection').classList.remove('hidden');   _setClientNav('navMyAppts');    renderMyAppts('all'); }
+  function showClinicInfo() { _hideClient(); document.getElementById('clinicInfoSection').classList.remove('hidden');_setClientNav('navClinicInfo'); }
+
+  // ── My Appointments ───────────────────────────────────────
+  function filterMyAppts(filter, btn) {
+    document.querySelectorAll('.appt-tab').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    renderMyAppts(filter);
+  }
+
+  function renderMyAppts(filter) {
+    var username = getUsername();
+    var all      = getAllAppointments().filter(function(a){ return a.patient === username; });
+    var today    = new Date(); today.setHours(0,0,0,0);
+
+    // Sort newest first
+    all.sort(function(a,b){ return new Date(b.year,b.month,b.day,b.time||0) - new Date(a.year,a.month,a.day,a.time||0); });
+
+    var appts;
+    if      (filter === 'all')       appts = all; // show every appointment
+    else if (filter === 'pending')   appts = all.filter(function(a){ return a.status === 'pending'; });
+    else if (filter === 'confirmed') appts = all.filter(function(a){ return a.status === 'confirmed'; });
+    else if (filter === 'paid')      appts = all.filter(function(a){ return a.status === 'paid'; });
+    else if (filter === 'previous')  appts = all.filter(function(a){ return new Date(a.year,a.month,a.day) < today && !['denied','cancelled'].includes(a.status); });
+    else if (filter === 'cancelled') appts = all.filter(function(a){ return ['denied','cancelled'].includes(a.status); });
+    else                             appts = all;
+
+    var wrap = document.getElementById('myApptsWrap');
+    if (!wrap) return;
+    if (!appts.length) {
+      var emptyMsg = filter === 'previous'  ? 'No previous appointments found.'
+                   : filter === 'cancelled' ? 'No cancelled or denied appointments.'
+                   : 'No appointments found.';
+      wrap.innerHTML = '<div class="appt-empty"><div class="appt-empty-icon">🗒️</div><div class="appt-empty-title">' + emptyMsg + '</div>' +
+        (filter === 'all' || filter === 'pending' ? '<p>Book your first appointment using the calendar.</p><button class="btn-confirm" style="margin-top:14px" onclick="showCalendar()">Book Now</button>' : '') +
+        '</div>';
+      return;
+    }
+    wrap.innerHTML = appts.map(function(a) {
+      var svc      = SVC_LABELS[a.service] || a.service;
+      var icon     = STATUS_ICONS[a.status] || '📅';
+      var isPast   = new Date(a.year,a.month,a.day) < today;
+      var d        = new Date(a.year,a.month,a.day).toLocaleDateString('default',{weekday:'short',year:'numeric',month:'long',day:'numeric'});
+      var badge    = '<span class="badge '+a.status+'">'+a.status.charAt(0).toUpperCase()+a.status.slice(1)+'</span>';
+      var pastTag  = isPast && !['denied','cancelled'].includes(a.status)
+                     ? '<span style="font-size:.7rem;color:var(--slate);margin-left:6px;background:var(--off-white);border:1px solid var(--border);padding:1px 7px;border-radius:10px">Past</span>'
+                     : '';
+      var cBtn     = a.status === 'pending' && !isPast
+                     ? '<button class="btn-cancel-appt" onclick="openCancelAppt(\''+a.id+'\',\''+svc.replace(/'/g,"\\'")+'\')"  >Cancel</button>'
+                     : '';
+      return '<div class="appt-card">' +
+        '<div class="appt-status-icon '+a.status+'">'+icon+'</div>' +
+        '<div class="appt-body">' +
+          '<div class="appt-service">'+svc+pastTag+'</div>' +
+          '<div class="appt-date">📅 '+d+' · 🕘 '+_fmtHour(a.time)+'</div>' +
+          (a.notes ? '<div class="appt-date">📝 '+a.notes+'</div>' : '') +
+          badge +
+        '</div>' +
+        cBtn +
+      '</div>';
+    }).join('');
+  }
+
+  function openCancelAppt(id, svc) {
+    document.getElementById('cancelApptId').value = id;
+    document.getElementById('cancelApptName').textContent = svc;
+    openModal('cancelApptModal');
+  }
+  function confirmCancelMyAppt() {
+    var id = document.getElementById('cancelApptId').value;
+    if (!id) return;
+    cancelAppointment(id);
+    closeModal('cancelApptModal');
+    renderMyAppts('all');
+    showToast('Appointment cancelled.','info');
+  }
+</script>
+</body>
+</html>
